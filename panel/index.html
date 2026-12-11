@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Panel Bross Carwash · DEMO</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#14161A">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../img/favicon.png">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bross Panel">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="panel.css?v=202612111016">
+</head>
+<body>
+<section id="pin" class="pin">
+  <img src="../img/logo.png" alt="Bross Carwash Yopal" class="pin-logo">
+  <p class="pin-tit">Panel del negocio</p>
+  <span class="demo-badge">DEMO · Datos de ejemplo</span>
+  <div class="pin-dots" id="pin-dots"><i></i><i></i><i></i><i></i></div>
+  <p class="pin-msg" id="pin-msg">Escribe el PIN (demo: 0000)</p>
+  <div class="teclado" id="teclado"></div>
+</section>
+
+<div id="app" class="app oculto">
+  <header class="top">
+    <img src="../img/ic/icon-192.png" alt="">
+    <div><b>Bross Carwash</b><small id="top-fecha"></small></div>
+    <span class="demo-badge">DEMO · Datos de ejemplo</span>
+    <button type="button" class="ico" id="btn-recargar" aria-label="Actualizar">⟳</button>
+  </header>
+
+  <main>
+    <!-- NUEVO TICKET -->
+    <section class="vista" id="v-ticket">
+      <h1>Nuevo ticket</h1>
+      <form id="f-ticket" autocomplete="off">
+        <label class="lbl" for="t-placa">Placa</label>
+        <input class="campo placa" id="t-placa" maxlength="7" placeholder="ABC123" autocapitalize="characters" required>
+        <div class="crm-hit oculto" id="t-hit"></div>
+        <span class="lbl">Tipo de vehículo</span><div class="seg cuatro" id="t-veh"></div>
+        <span class="lbl">Paquete</span><div class="seg dos" id="t-paq"></div>
+        <span class="lbl">Características <small>(toca para quitar o agregar)</small></span><div class="togs" id="t-car"></div>
+        <label class="lbl" for="t-extra">Otra característica / servicio extra</label>
+        <input class="campo" id="t-extra" maxlength="120" placeholder="Ej.: lavado de motor, desmanchado de silla…">
+        <div class="precio-box" id="t-precio"></div>
+        <div class="fila2">
+          <div><label class="lbl" for="t-cliente">Cliente</label><input class="campo" id="t-cliente" maxlength="80"></div>
+          <div><label class="lbl" for="t-tel">Teléfono / WhatsApp</label><input class="campo" id="t-tel" inputmode="tel" maxlength="15" placeholder="3001234567"></div>
+        </div>
+        <label class="lbl" for="t-correo">Correo (opcional)</label><input class="campo" id="t-correo" type="email" maxlength="80">
+        <label class="lbl" for="t-obs">Observaciones (rayones, golpes, objetos dejados)</label>
+        <textarea class="campo" id="t-obs" rows="2" maxlength="300" placeholder="Ej.: rayón puerta trasera derecha; deja gafas en guantera"></textarea>
+        <span class="lbl">Medio de pago</span><div class="seg tres" id="t-medio"></div>
+        <button class="btn btn-nar btn-full" type="submit" id="t-enviar">Registrar y generar ticket</button>
+      </form>
+    </section>
+
+    <!-- PATIO -->
+    <section class="vista oculto" id="v-patio">
+      <h1>Patio <small id="patio-cuenta"></small></h1>
+      <div class="tablero" id="tablero"></div>
+    </section>
+
+    <!-- CAJA -->
+    <section class="vista oculto" id="v-caja">
+      <h1>Caja del día <small id="caja-fecha"></small></h1>
+      <div class="kpis" id="kpis"></div>
+      <div class="medios" id="medios"></div>
+      <div class="tarjeta">
+        <h2>Generar pago al operario</h2>
+        <p class="ayuda">¿Cuántos operarios trabajaron hoy? Si solo trabajó Fabio, deja 0: queda registrado y no se paga.</p>
+        <div class="stepper"><button type="button" id="op-menos" aria-label="Menos">−</button><output id="op-cant">0</output><button type="button" id="op-mas" aria-label="Más">+</button></div>
+        <div class="fila2">
+          <div><label class="lbl" for="op-tarifa">Pago por día (c/u)</label><input class="campo" id="op-tarifa" inputmode="numeric"></div>
+          <div><span class="lbl">Medio</span><select class="campo" id="op-medio"></select></div>
+        </div>
+        <label class="lbl" for="op-nota">Nombres / nota</label><input class="campo" id="op-nota" maxlength="150" placeholder="Ej.: Juan y Pedro">
+        <div class="op-total" id="op-total"></div>
+        <button class="btn btn-nar btn-full" type="button" id="op-generar">Generar pago al operario</button>
+        <ul class="lista-mini" id="turnos"></ul>
+      </div>
+      <div class="tarjeta">
+        <h2>Registrar gasto o insumo</h2>
+        <div class="seg dos" id="g-tipo"></div>
+        <div class="fila2">
+          <div><span class="lbl">Categoría</span><select class="campo" id="g-cat"></select></div>
+          <div><label class="lbl" for="g-valor">Valor</label><input class="campo" id="g-valor" inputmode="numeric" placeholder="$ 0"></div>
+        </div>
+        <span class="lbl">Medio</span><div class="seg tres" id="g-medio"></div>
+        <label class="lbl" for="g-nota">Nota</label><input class="campo" id="g-nota" maxlength="200" placeholder="Ej.: galón shampoo pH neutro">
+        <button class="btn btn-sec btn-full" type="button" id="g-guardar">Guardar gasto</button>
+        <ul class="lista-mini" id="gastos"></ul>
+      </div>
+      <div class="tarjeta">
+        <h2>Últimos días</h2>
+        <div class="tabla-wrap"><table class="tabla" id="t-dias"></table></div>
+        <a class="btn btn-sec btn-full" id="ver-sheet" target="_blank" rel="noopener">Abrir hoja de cálculo</a>
+      </div>
+    </section>
+
+    <!-- CLIENTES -->
+    <section class="vista oculto" id="v-crm">
+      <h1>Clientes <small id="crm-cuenta"></small></h1>
+      <input class="campo" id="crm-buscar" type="search" placeholder="Buscar por nombre, placa o teléfono">
+      <div class="chips-f" id="crm-filtros">
+        <button type="button" data-f="todos" aria-pressed="true">Todos</button>
+        <button type="button" data-f="cumple" aria-pressed="false">Cumpleaños del mes</button>
+        <button type="button" data-f="inactivos" aria-pressed="false">Inactivos</button>
+      </div>
+      <button class="btn btn-sec btn-full" type="button" id="crm-nuevo">+ Agregar cliente</button>
+      <div id="crm-lista" class="crm-lista"></div>
+    </section>
+
+    <!-- AJUSTES -->
+    <section class="vista oculto" id="v-ajustes">
+      <h1>Ajustes</h1>
+      <div class="tarjeta">
+        <div class="fila2">
+          <div><label class="lbl" for="a-tarifa">Pago operario / día</label><input class="campo" id="a-tarifa" inputmode="numeric"></div>
+          <div><label class="lbl" for="a-desc">% descuento por reseña</label><input class="campo" id="a-desc" inputmode="numeric"></div>
+        </div>
+        <label class="lbl" for="a-inact">Días para marcar cliente inactivo</label><input class="campo" id="a-inact" inputmode="numeric">
+        <h2 style="margin-top:14px">Precios</h2>
+        <div class="tabla-wrap"><table class="tabla" id="a-precios"></table></div>
+        <button class="btn btn-nar btn-full" type="button" id="a-guardar">Guardar ajustes</button>
+      </div>
+      <div class="tarjeta">
+        <a class="btn btn-sec btn-full" id="a-sheet" target="_blank" rel="noopener">Abrir hoja de cálculo</a>
+        <a class="btn btn-sec btn-full" href="../" target="_blank" rel="noopener">Ver catálogo público</a>
+        <button class="btn btn-sec btn-full" type="button" id="a-salir">Cerrar sesión</button>
+        <p class="ayuda">Demo desarrollada por ZASCA Tecnologías – Cámara de Comercio de Casanare. Todos los clientes, placas y cifras precargados son de ejemplo.</p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabs" id="tabs">
+    <button type="button" data-v="ticket" aria-pressed="true"><span>＋</span>Ticket</button>
+    <button type="button" data-v="patio" aria-pressed="false"><span>🚗</span>Patio</button>
+    <button type="button" data-v="caja" aria-pressed="false"><span>$</span>Caja</button>
+    <button type="button" data-v="crm" aria-pressed="false"><span>👥</span>Clientes</button>
+    <button type="button" data-v="ajustes" aria-pressed="false"><span>⚙</span>Ajustes</button>
+  </nav>
+</div>
+
+<div class="modal oculto" id="modal" role="dialog" aria-modal="true"><div class="modal-caja"><button type="button" class="cerrar" id="modal-cerrar" aria-label="Cerrar">×</button><div id="modal-cuerpo"></div></div></div>
+<div class="toast" id="toast"></div>
+<div class="cargando oculto" id="cargando"><i></i></div>
+<script src="../config.js?v=202612111016"></script>
+<script src="panel.js?v=202612111016"></script>
+</body>
+</html>
