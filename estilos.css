@@ -115,3 +115,44 @@ a{color:inherit}
 .carrusel img{aspect-ratio:1;object-fit:cover;object-position:top;width:100%}
 .carrusel span{display:block;padding:8px 10px;font:400 18px/1 var(--f-tit);text-transform:uppercase}
 .oculto{display:none!important}
+
+/* ===== Vitrina: encabezado y pie centrados, botones de contacto y botones flotantes ===== */
+html,body{overflow-x:clip}
+.cab{display:flex;flex-direction:column;align-items:center;text-align:center;padding:26px 18px 10px}
+.cab .logo{margin:0 auto}
+.cab h1,.cab p.lema{max-width:34ch}
+.chips{justify-content:center}
+.sec-tit{text-align:center}
+.veh{max-width:640px;margin-left:auto;margin-right:auto}
+.grilla{max-width:1100px;margin-left:auto;margin-right:auto}
+.pie{text-align:center;display:flex;flex-direction:column;align-items:center;padding-bottom:26px}
+.pie img{margin-left:auto;margin-right:auto}
+.pie .pie-txt{max-width:34ch}
+.botones{grid-template-columns:1fr 1fr}
+.botones .btn-comp{grid-column:1/-1}
+.btn-tel{background:var(--card2);color:var(--tx);border:1px solid var(--line)}
+.btn-comp{background:transparent;color:var(--tx);border:1.5px solid var(--line)}
+.btn-comp:active,.btn-tel:active{background:var(--card2)}
+.acciones-plan{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.acciones-plan .btn-comp{grid-column:1/-1}
+.perso{max-width:1064px;margin-left:18px;margin-right:18px;text-align:center;border:1px solid rgba(242,100,43,.45);background:linear-gradient(160deg,#2E2119,#21242A 70%);padding:24px 18px}
+.perso .ico-perso{width:54px;height:54px;border-radius:50%;background:rgba(242,100,43,.16);display:grid;place-items:center;margin:0 auto 10px;font-size:26px}
+.perso h3{color:#fff}
+.perso p{max-width:46ch;margin:8px auto 0}
+.perso ul{list-style:none;display:grid;gap:8px;margin:14px auto 0;max-width:420px;text-align:left}
+.perso li{display:flex;gap:10px;align-items:flex-start;color:var(--tx);font-size:15px}
+.perso li::before{content:'✦';color:var(--nar);flex:0 0 auto}
+.perso .acciones-perso{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px}
+.perso .acciones-perso .btn{padding-left:10px;padding-right:10px}
+.info{max-width:1064px;margin-left:18px;margin-right:18px}
+.otros h2{text-align:center}
+.carrusel{justify-content:center}
+.flotantes{position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:30;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.flot{display:inline-flex;align-items:center;gap:8px;border-radius:99px;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.45);font:700 15px/1 var(--f);min-height:54px}
+.flot svg{width:26px;height:26px;flex:0 0 auto}
+.flot-tel{width:54px;height:54px;justify-content:center;background:#F2642B;color:#fff}
+.flot-wa{background:#25D366;color:#08301A;padding:0 18px 0 14px}
+.flot-wa .etq{white-space:nowrap}
+@media (max-width:350px){.flot-wa .etq{display:none}.flot-wa{width:54px;padding:0;justify-content:center}}
+body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+@media (min-width:1100px){.perso,.info{margin-left:auto;margin-right:auto}}
