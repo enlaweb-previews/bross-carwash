@@ -147,12 +147,5 @@ html,body{overflow-x:clip}
 .info{max-width:1064px;margin-left:18px;margin-right:18px}
 .otros h2{text-align:center}
 .carrusel{justify-content:center}
-.flotantes{position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:30;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
-.flot{display:inline-flex;align-items:center;gap:8px;border-radius:99px;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.45);font:700 15px/1 var(--f);min-height:54px}
-.flot svg{width:26px;height:26px;flex:0 0 auto}
-.flot-tel{width:54px;height:54px;justify-content:center;background:#F2642B;color:#fff}
-.flot-wa{background:#25D366;color:#08301A;padding:0 18px 0 14px}
-.flot-wa .etq{white-space:nowrap}
-@media (max-width:350px){.flot-wa .etq{display:none}.flot-wa{width:54px;padding:0;justify-content:center}}
-body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+body{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
 @media (min-width:1100px){.perso,.info{margin-left:auto;margin-right:auto}}
