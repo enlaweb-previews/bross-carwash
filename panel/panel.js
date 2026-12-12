@@ -19,7 +19,27 @@
   function cargando(on) { $('#cargando').classList.toggle('oculto', !on); }
   function hora12(h) { if (!h) return ''; var p = String(h).split(':'), x = Number(p[0]); return ((x % 12) || 12) + ':' + p[1] + (x < 12 ? ' a. m.' : ' p. m.'); }
   function fechaLarga(f) { var p = String(f).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : f; }
-  function telWa(t) { t = String(t || '').replace(/\D/g, ''); if (t.length === 10 && t.charAt(0) === '3') t = '57' + t; return t; }
+  function telWa(t) {
+    t = String(t || '').replace(/\D/g, '');
+    if (t.indexOf('0057') === 0) t = t.slice(2);
+    if (t.length === 10 && t.charAt(0) === '3') t = '57' + t;
+    return t;
+  }
+  /** Resumen en texto del ticket para enviarlo por WhatsApp. */
+  function resumenTicket(s) {
+    var d = detalle(s), L = ['🦍 *Bross Carwash Yopal* – Ticket de servicio', '🧾 Consecutivo: ' + s.id, '🔖 Placa: ' + s.placa, '🚗 Vehículo: ' + s.tipo];
+    if (s.cliente) L.push('🙋 Cliente: ' + s.cliente);
+    L.push('📅 Fecha: ' + fechaLarga(s.fecha) + '   🕒 Hora de entrada: ' + hora12(s.horaEntrada));
+    if (s.horaSalida) L.push('🕒 Hora de salida: ' + hora12(s.horaSalida));
+    L.push('🧽 Paquete: ' + s.paquete);
+    d.incl.forEach(function (c) { L.push((d.mas.indexOf(c) >= 0 ? '➕ ' : '✅ ') + c + (d.mas.indexOf(c) >= 0 ? ' (agregado)' : '')); });
+    d.menos.forEach(function (c) { L.push('➖ Sin ' + c + ' (quitado)'); });
+    if (s.observaciones) L.push('📝 Observaciones: ' + s.observaciones);
+    L.push('💲 Valor: ' + pesos(s.valor), '💳 Medio de pago: ' + s.medio, '',
+      '⚠️ Advertencia: Bross Carwash Yopal no se hace responsable por objetos de valor, dinero o pertenencias dejadas dentro del vehículo. Revise su vehículo al momento de la entrega.',
+      '📍 Calle 13 N° 18-32, Yopal');
+    return L.join('\n');
+  }
   function wa(tel, texto) { return 'https://wa.me/' + telWa(tel) + '?text=' + encodeURIComponent(texto); }
   function veh(id) { return (G.cat ? G.cat.vehiculos : []).filter(function (v) { return v.id === id || v.nombre === id; })[0]; }
   function paq(id) { return (G.cat ? G.cat.paquetes : []).filter(function (p) { return p.id === id; })[0] || null; }
@@ -249,11 +269,16 @@
   function verTicket(s) {
     lienzoTicket(s).then(function (cv) {
       var url = cv.toDataURL('image/png'), nombre = 'ticket-' + s.id + '-' + s.placa + '.png';
-      var texto = 'Hola' + (s.cliente ? ' ' + s.cliente.split(' ')[0] : '') + ' 👋 Este es el ticket ' + s.id + ' de tu ' + String(s.tipo).toLowerCase() + ' placa ' + s.placa + ' en Bross Carwash Yopal: ' + s.paquete + ' por ' + pesos(s.valor) + '. Hora de entrada ' + hora12(s.horaEntrada) + '. Te avisamos cuando esté listo 🦍🧡';
+      var texto = resumenTicket(s), tel = telWa(s.telefono);
+      var puedeImg = false; try { puedeImg = !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.png', { type: 'image/png' })] })); } catch (x) { }
       modal('<h2>Ticket ' + esc(s.id) + '</h2><img class="ticket-img" id="ticket-img" alt="Ticket ' + esc(s.id) + '" src="' + url + '">' +
-        '<div class="acciones"><button class="btn btn-wa" type="button" id="tk-wa">Enviar ticket por WhatsApp</button><button class="btn btn-sec" type="button" id="tk-desc">Descargar imagen</button></div>');
+        '<p class="ayuda" id="tk-destino">' + (tel ? 'Se abre el chat de WhatsApp de ' + esc(s.cliente || 'el cliente') + ' (+' + esc(tel) + ') con el resumen del ticket.' : 'Este ticket no tiene teléfono del cliente: WhatsApp te dejará elegir el contacto.') + '</p>' +
+        '<div class="acciones"><a class="btn btn-wa" id="tk-wa" target="_blank" rel="noopener" href="' + esc('https://wa.me/' + tel + '?text=' + encodeURIComponent(texto)) + '">Enviar por WhatsApp</a>' +
+        '<button class="btn btn-sec" type="button" id="tk-desc">Descargar ticket</button>' +
+        (puedeImg ? '<button class="btn btn-sec" type="button" id="tk-img">Compartir imagen del ticket</button>' : '') + '</div>');
       $('#tk-desc').onclick = function () { descargar(cv, nombre); };
-      $('#tk-wa').onclick = function () { compartirImagen(cv, nombre, texto, s.telefono); };
+      if (puedeImg) $('#tk-img').onclick = function () { compartirImagen(cv, nombre, texto, s.telefono); };
+      window.__ultimoTicketWa = { href: $('#tk-wa').getAttribute('href'), texto: texto, tel: tel };
       window.__ultimoTicket = { id: s.id, ancho: cv.width, alto: cv.height };
     });
   }

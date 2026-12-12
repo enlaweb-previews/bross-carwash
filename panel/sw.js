@@ -1,6 +1,6 @@
 /* Service worker mínimo: guarda el cascarón del panel para abrirlo rápido; los datos siempre van a la red. */
-var CACHE = 'bross-panel-202612111016';
-var BASE = ['./', 'panel.css?v=202612111016', 'panel.js?v=202612111016', '../config.js?v=202612111016', '../img/logo.png', '../img/logo_ticket.png', '../img/qr_resenas.png', '../img/ic/icon-192.png'];
+var CACHE = 'bross-panel-202612120910';
+var BASE = ['./', 'panel.css?v=202612120910', 'panel.js?v=202612120910', '../config.js?v=202612120910', '../img/logo.png', '../img/logo_ticket.png', '../img/qr_resenas.png', '../img/ic/icon-192.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(BASE); }).catch(function () { })); self.skipWaiting(); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (k) { return Promise.all(k.filter(function (x) { return x !== CACHE; }).map(function (x) { return caches.delete(x); })); })); self.clients.claim(); });
 self.addEventListener('fetch', function (e) {
