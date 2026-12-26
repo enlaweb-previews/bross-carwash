@@ -146,3 +146,27 @@ textarea.campo{resize:vertical;min-height:70px}
 .tabs button span{font-size:20px;line-height:1.2}
 .tabs button[aria-pressed=true]{color:var(--nar);background:rgba(242,100,43,.1)}
 @media(min-width:900px){.tablero{grid-template-columns:repeat(4,1fr)}main{max-width:1100px}.modal{align-items:center}.modal-caja{border-radius:22px}}
+
+/* Crédito enlaweb.click */
+.credito-enlaweb{width:100%;max-width:1064px;margin:20px auto 0;padding:16px 4px 4px;border-top:1px solid rgba(255,255,255,.12);text-align:center;background:transparent}
+.credito-enlaweb a{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-size:14px;white-space:nowrap;background:transparent}
+.credito-enlaweb img,.pie .credito-enlaweb img,#pin .credito-enlaweb img{width:26px;height:26px;max-width:26px;flex:none;display:block;object-fit:contain;opacity:1;filter:none;border:0;border-radius:0;margin:0}
+.credito-enlaweb .credito-texto{color:#BDBFB6}
+.credito-enlaweb strong{font-size:16px}
+.credito-enlaweb .marca{color:#F3F0E6}
+.credito-enlaweb .dominio{color:#E5C527}
+@media(max-width:350px){.credito-enlaweb a{gap:5px;font-size:12px}.credito-enlaweb strong{font-size:14px}}
+
+.pie-panel{max-width:720px;margin:0 auto;padding:0 14px 12px}
+#pin .credito-enlaweb{margin-top:22px}
+#t-paq button:disabled{opacity:.48;cursor:not-allowed}
+#t-enviar:disabled,#tk-wa:disabled{opacity:.5;cursor:not-allowed}
+#a-precios .no-aplica{color:var(--tx2);white-space:nowrap;font-size:14px}
+.mas-car{margin-top:8px}
+.mas-car summary{cursor:pointer;color:var(--tx2);font-size:14px;padding:10px 2px}
+.mas-car .togs{margin-top:8px}
+#tk-respaldo{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px}
+#tk-respaldo p{margin-bottom:10px}
+
+#t-precio,.tog{overflow-wrap:anywhere}
+#f-ticket{min-width:0}

@@ -13,6 +13,8 @@
 
   // ---------- utilidades ----------
   function pesos(n) { n = Math.round(Number(n) || 0); return (n < 0 ? '-' : '') + '$ ' + Math.abs(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+  function aplica(n) { return Number(n) > 0; }
+  function tarifa(n) { return aplica(n) ? pesos(n) : 'No aplica'; }
   function num(v) { return Number(String(v == null ? '' : v).replace(/[^0-9]/g, '')) || 0; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function toast(t, err) { var e = $('#toast'); e.textContent = t; e.classList.toggle('err', !!err); e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { e.classList.remove('on'); }, err ? 3800 : 2400); }
@@ -24,21 +26,6 @@
     if (t.indexOf('0057') === 0) t = t.slice(2);
     if (t.length === 10 && t.charAt(0) === '3') t = '57' + t;
     return t;
-  }
-  /** Resumen en texto del ticket para enviarlo por WhatsApp. */
-  function resumenTicket(s) {
-    var d = detalle(s), L = ['🦍 *Bross Carwash Yopal* – Ticket de servicio', '🧾 Consecutivo: ' + s.id, '🔖 Placa: ' + s.placa, '🚗 Vehículo: ' + s.tipo];
-    if (s.cliente) L.push('🙋 Cliente: ' + s.cliente);
-    L.push('📅 Fecha: ' + fechaLarga(s.fecha) + '   🕒 Hora de entrada: ' + hora12(s.horaEntrada));
-    if (s.horaSalida) L.push('🕒 Hora de salida: ' + hora12(s.horaSalida));
-    L.push('🧽 Paquete: ' + s.paquete);
-    d.incl.forEach(function (c) { L.push((d.mas.indexOf(c) >= 0 ? '➕ ' : '✅ ') + c + (d.mas.indexOf(c) >= 0 ? ' (agregado)' : '')); });
-    d.menos.forEach(function (c) { L.push('➖ Sin ' + c + ' (quitado)'); });
-    if (s.observaciones) L.push('📝 Observaciones: ' + s.observaciones);
-    L.push('💲 Valor: ' + pesos(s.valor), '💳 Medio de pago: ' + s.medio, '',
-      '⚠️ Advertencia: Bross Carwash Yopal no se hace responsable por objetos de valor, dinero o pertenencias dejadas dentro del vehículo. Revise su vehículo al momento de la entrega.',
-      '📍 Calle 13 N° 18-32, Yopal');
-    return L.join('\n');
   }
   function wa(tel, texto) { return 'https://wa.me/' + telWa(tel) + '?text=' + encodeURIComponent(texto); }
   function veh(id) { return (G.cat ? G.cat.vehiculos : []).filter(function (v) { return v.id === id || v.nombre === id; })[0]; }
@@ -117,8 +104,12 @@
   }
   function pintarTicket() {
     seg($('#t-veh'), G.cat.vehiculos.map(function (v) { return { v: v.id, t: v.nombre }; }), T.veh, 'data-veh', function (v) { T.veh = v; pintarTicket(); });
-    seg($('#t-paq'), G.cat.paquetes.map(function (p) { return { v: p.id, t: p.nombre + ' · ' + pesos(p.precios[T.veh]), c: p.color }; }).concat([{ v: '', t: 'Personalizado' }]), T.paq || '', 'data-paq', function (v) {
+    seg($('#t-paq'), G.cat.paquetes.map(function (p) { return { v: p.id, t: p.nombre + ' · ' + tarifa(p.precios[T.veh]), c: p.color }; }).concat([{ v: '', t: 'Personalizado' }]), T.paq || '', 'data-paq', function (v) {
       T.paq = v || null; if (T.paq) T.sel = paq(T.paq).caracteristicas.slice(); T.manual = ''; pintarTicket();
+    });
+    $$('#t-paq [data-paq]').forEach(function (b) {
+      var p = paq(b.getAttribute('data-paq'));
+      if (p && !aplica(p.precios[T.veh])) { b.disabled = true; b.title = p.nombre + ' no aplica para ' + veh(T.veh).nombre.toLowerCase(); }
     });
     seg($('#t-medio'), MEDIOS.map(function (m) { return { v: m, t: m }; }), T.medio, 'data-medio', function (v) { T.medio = v; pintarTicket(); });
     pintarCar(); pintarPrecio();
@@ -128,13 +119,21 @@
     var mas = T.sel.filter(function (x) { return base.indexOf(x) < 0; }), menos = base.filter(function (x) { return T.sel.indexOf(x) < 0; });
     return { p: p, mas: mas, menos: menos, extra: extra, pers: !p || mas.length > 0 || menos.length > 0 || !!extra, sugerido: p ? p.precios[T.veh] : 0 };
   }
+  var masCarAbierto = false;
   function pintarCar() {
     var k = calc(), col = k.p ? k.p.color : '#F2642B';
     $('#t-car').style.setProperty('--c', col);
-    $('#t-car').innerHTML = G.cat.caracteristicas.map(function (c) {
+    var boton = function (c) {
       var m = k.mas.indexOf(c.id) >= 0 ? '<span class="marca mas">+ AGREGADO</span>' : k.menos.indexOf(c.id) >= 0 ? '<span class="marca menos">− QUITADO</span>' : '';
       return '<button type="button" class="tog" data-car="' + c.id + '" aria-pressed="' + (T.sel.indexOf(c.id) >= 0) + '"><i></i><span>' + esc(c.nombre) + '</span>' + (k.p ? m : '') + '</button>';
-    }).join('');
+    };
+    if (k.p) {
+      var propias = k.p.caracteristicas.map(car).filter(Boolean);
+      var otras = G.cat.caracteristicas.filter(function (c) { return k.p.caracteristicas.indexOf(c.id) < 0; });
+      $('#t-car').innerHTML = propias.map(boton).join('') +
+        '<details class="mas-car" id="t-mas-car"' + (masCarAbierto ? ' open' : '') + '><summary>Agregar características de otros servicios</summary><div class="togs" style="--c:' + esc(col) + '">' + otras.map(boton).join('') + '</div></details>';
+      $('#t-mas-car').ontoggle = function () { masCarAbierto = this.open; };
+    } else $('#t-car').innerHTML = G.cat.caracteristicas.map(boton).join('');
     $('#t-car').onclick = function (e) {
       var b = e.target.closest('[data-car]'); if (!b) return; var id = b.getAttribute('data-car'), i = T.sel.indexOf(id);
       if (i >= 0) T.sel.splice(i, 1); else T.sel.push(id);
@@ -144,6 +143,13 @@
   }
   function pintarPrecio() {
     var k = calc(), box = $('#t-precio');
+    var noAplica = !!(k.p && !aplica(k.sugerido));
+    $('#t-enviar').disabled = noAplica;
+    if (noAplica) {
+      box.innerHTML = '<div class="fila"><div><small>' + esc(k.p.nombre) + ' · ' + esc(veh(T.veh).nombre) + '</small></div><strong>No aplica</strong></div>' +
+        '<p class="ayuda" id="t-no-aplica" role="alert">' + esc(k.p.nombre) + ' no aplica para ' + esc(veh(T.veh).nombre.toLowerCase()) + '. Elige otro servicio o cambia el tipo de vehículo.</p>';
+      return;
+    }
     if (!k.pers) { box.innerHTML = '<div class="fila"><div><small>' + esc(k.p.nombre) + ' · ' + esc(veh(T.veh).nombre) + '</small><br><small>Precio de lista</small></div><strong>' + pesos(k.sugerido) + '</strong></div>'; return; }
     var cambios = k.mas.map(function (x) { return '+ ' + car(x).nombre; }).concat(k.menos.map(function (x) { return '− ' + car(x).nombre; })).concat(k.extra ? ['+ ' + k.extra] : []);
     var prev = $('#t-manual') ? $('#t-manual').value : (T.manual || (k.sugerido ? pesos(k.sugerido) : ''));
@@ -162,6 +168,7 @@
   }
   function registrar() {
     var k = calc(), placa = $('#t-placa').value;
+    if (k.p && !aplica(k.sugerido)) { toast(k.p.nombre + ' no aplica para ' + veh(T.veh).nombre.toLowerCase() + '. Elige otro servicio o vehículo.', true); return; }
     if (placa.length < 5) { toast('Escribe la placa (ej. ABC123)', true); $('#t-placa').focus(); return; }
     if (!T.sel.length && !k.extra) { toast('Elige al menos una característica', true); return; }
     var manual = k.pers ? num($('#t-manual') && $('#t-manual').value) : 0;
@@ -184,9 +191,21 @@
     return { incl: incl, mas: mas, menos: menos };
   }
   function lineas(ctx, texto, ancho) {
-    var out = [], pal = String(texto).split(/\s+/), l = '';
-    pal.forEach(function (p) { var t = l ? l + ' ' + p : p; if (ctx.measureText(t).width > ancho && l) { out.push(l); l = p; } else l = t; });
-    if (l) out.push(l); return out;
+    var out = [], pal = String(texto == null ? '' : texto).split(/\s+/).filter(Boolean), l = '';
+    pal.forEach(function (p) {
+      var t = l ? l + ' ' + p : p;
+      if (ctx.measureText(t).width <= ancho) { l = t; return; }
+      if (l) { out.push(l); l = ''; }
+      // Palabras o códigos más anchos que el ticket: se parten por caracteres.
+      if (ctx.measureText(p).width > ancho) {
+        Array.from(p).forEach(function (ch) {
+          if (l && ctx.measureText(l + ch).width > ancho) { out.push(l); l = ch; }
+          else l += ch;
+        });
+      } else l = p;
+    });
+    if (l) out.push(l);
+    return out;
   }
   function guiones(ctx, y, W, M) { ctx.save(); ctx.strokeStyle = '#C9CDD3'; ctx.setLineDash([10, 8]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(M, y); ctx.lineTo(W - M, y); ctx.stroke(); ctx.restore(); }
   function lienzoTicket(s) {
@@ -211,21 +230,36 @@
         ctx.font = '58px ' + AN; var pw = Math.max(250, ctx.measureText(s.placa).width + 56);
         if (real) { ctx.fillStyle = '#F5C518'; ctx.fillRect(M, y, pw, 86); ctx.strokeStyle = '#111'; ctx.lineWidth = 5; ctx.strokeRect(M + 2.5, y + 2.5, pw - 5, 81); ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.fillText(s.placa, M + pw / 2, y + 67); }
         ctx.textAlign = 'left'; ctx.fillStyle = '#14161A'; ctx.font = '700 30px ' + CN;
-        if (real) { ctx.fillText(String(s.tipo).toUpperCase(), M + pw + 24, y + 34); ctx.font = '500 23px ' + BA; ctx.fillStyle = '#3A3F47'; ctx.fillText((s.cliente || 'Cliente') + (s.telefono ? ' · ' + s.telefono : ''), M + pw + 24, y + 68); }
-        y += 118;
+        var cx = M + pw + 24, cw = W - M - cx;
+        var tipos = lineas(ctx, String(s.tipo || '').toUpperCase(), cw);
+        if (real) tipos.forEach(function (l, i) { ctx.fillText(l, cx, y + 34 + i * 32); });
+        var cy = y + 34 + (tipos.length - 1) * 32 + 34;
+        ctx.font = '500 23px ' + BA; ctx.fillStyle = '#3A3F47';
+        var clientes = lineas(ctx, (s.cliente || 'Cliente') + (s.telefono ? ' · ' + s.telefono : ''), cw);
+        if (real) clientes.forEach(function (l, i) { ctx.fillText(l, cx, cy + i * 28); });
+        y = Math.max(y + 118, cy + (clientes.length - 1) * 28 + 50);
         // paquete
-        if (real) { ctx.fillStyle = col; ctx.fillRect(M, y - 30, 12, 40); }
-        ctx.fillStyle = '#14161A'; ctx.font = '38px ' + AN; if (real) ctx.fillText(String(s.paquete).toUpperCase(), M + 26, y + 8);
-        y += 50; ctx.font = '500 25px ' + BA;
+        ctx.font = '38px ' + AN;
+        var nombres = lineas(ctx, String(s.paquete || '').toUpperCase(), W - 2 * M - 26);
+        if (real) { ctx.fillStyle = col; ctx.fillRect(M, y - 30, 12, 40 + (nombres.length - 1) * 46); }
+        ctx.fillStyle = '#14161A';
+        if (real) nombres.forEach(function (l, i) { ctx.fillText(l, M + 26, y + 8 + i * 46); });
+        y += 50 + (nombres.length - 1) * 46; ctx.font = '500 25px ' + BA;
+        function caracteristica(texto, prefijo, color) {
+          var sangria = Math.max(30, ctx.measureText(prefijo).width);
+          var ls = lineas(ctx, texto, W - 2 * M - 6 - sangria);
+          if (!ls.length) ls = [''];
+          if (real) {
+            ctx.fillStyle = color; ctx.fillText(prefijo.trim(), M + 6, y);
+            ls.forEach(function (l, i) { ctx.fillText(l, M + 6 + sangria, y + i * 32); });
+          }
+          y += 36 + (ls.length - 1) * 32;
+        }
         d.incl.forEach(function (c) {
           var nuevo = d.mas.indexOf(c) >= 0;
-          if (real) { ctx.fillStyle = nuevo ? '#15803D' : '#14161A'; ctx.fillText((nuevo ? '+ ' : '✓ ') + c + (nuevo ? '  (agregado)' : ''), M + 6, y); }
-          y += 36;
+          caracteristica(c + (nuevo ? '  (agregado)' : ''), nuevo ? '+ ' : '✓ ', nuevo ? '#15803D' : '#14161A');
         });
-        d.menos.forEach(function (c) {
-          if (real) { ctx.fillStyle = '#B91C1C'; var t = '✕ Sin ' + c + '  (quitado)'; ctx.fillText(t, M + 6, y); }
-          y += 36;
-        });
+        d.menos.forEach(function (c) { caracteristica('Sin ' + c + '  (quitado)', '✕ ', '#B91C1C'); });
         if (s.observaciones) {
           y += 8; ctx.font = '700 22px ' + CN; ctx.fillStyle = '#14161A'; if (real) ctx.fillText('OBSERVACIONES AL RECIBIR', M, y); y += 30;
           ctx.font = 'italic 500 22px ' + BA; ctx.fillStyle = '#3A3F47';
@@ -264,23 +298,64 @@
   }
   function descargar(cv, nombre) { var a = document.createElement('a'); a.download = nombre; a.href = cv.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove(); }
   function modal(html) { $('#modal-cuerpo').innerHTML = html; $('#modal').classList.remove('oculto'); }
-  function cerrarModal() { $('#modal').classList.add('oculto'); $('#modal-cuerpo').innerHTML = ''; }
+  var ticketVista = 0;
+  function cerrarModal() { ticketVista++; $('#modal').classList.add('oculto'); $('#modal-cuerpo').innerHTML = ''; }
   $('#modal-cerrar').onclick = cerrarModal; $('#modal').addEventListener('click', function (e) { if (e.target.id === 'modal') cerrarModal(); });
   function verTicket(s) {
+    var vista = ++ticketVista;
     lienzoTicket(s).then(function (cv) {
-      var url = cv.toDataURL('image/png'), nombre = 'ticket-' + s.id + '-' + s.placa + '.png';
-      var texto = resumenTicket(s), tel = telWa(s.telefono);
-      var puedeImg = false; try { puedeImg = !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.png', { type: 'image/png' })] })); } catch (x) { }
-      modal('<h2>Ticket ' + esc(s.id) + '</h2><img class="ticket-img" id="ticket-img" alt="Ticket ' + esc(s.id) + '" src="' + url + '">' +
-        '<p class="ayuda" id="tk-destino">' + (tel ? 'Se abre el chat de WhatsApp de ' + esc(s.cliente || 'el cliente') + ' (+' + esc(tel) + ') con el resumen del ticket.' : 'Este ticket no tiene teléfono del cliente: WhatsApp te dejará elegir el contacto.') + '</p>' +
-        '<div class="acciones"><a class="btn btn-wa" id="tk-wa" target="_blank" rel="noopener" href="' + esc('https://wa.me/' + tel + '?text=' + encodeURIComponent(texto)) + '">Enviar por WhatsApp</a>' +
-        '<button class="btn btn-sec" type="button" id="tk-desc">Descargar ticket</button>' +
-        (puedeImg ? '<button class="btn btn-sec" type="button" id="tk-img">Compartir imagen del ticket</button>' : '') + '</div>');
-      $('#tk-desc').onclick = function () { descargar(cv, nombre); };
-      if (puedeImg) $('#tk-img').onclick = function () { compartirImagen(cv, nombre, texto, s.telefono); };
-      window.__ultimoTicketWa = { href: $('#tk-wa').getAttribute('href'), texto: texto, tel: tel };
-      window.__ultimoTicket = { id: s.id, ancho: cv.width, alto: cv.height };
-    });
+      return aBlob(cv).then(function (blob) {
+        if (vista !== ticketVista) return;
+        if (!blob) throw new Error('No se pudo generar la imagen del ticket');
+        var url = cv.toDataURL('image/png'), nombre = 'ticket-' + s.id + '.png';
+        // El archivo queda listo antes del toque para compartir dentro del mismo gesto (iOS/Safari).
+        var ticketFile = new File([blob], nombre, { type: 'image/png' });
+        var tel = telWa(s.telefono), chat = 'https://wa.me/' + tel;
+        var puedeImg = false;
+        try { puedeImg = !!(navigator.share && navigator.canShare && navigator.canShare({ files: [ticketFile] })); } catch (x) { }
+        modal('<h2>Ticket ' + esc(s.id) + '</h2><img class="ticket-img" id="ticket-img" alt="Ticket ' + esc(s.id) + '" src="' + url + '">' +
+          '<p class="ayuda" id="tk-destino">' + (puedeImg ?
+            'Se comparte únicamente la imagen del ticket. Elige WhatsApp' + (s.cliente || tel ? ' y selecciona a ' + esc(s.cliente || 'el cliente') + (tel ? ' (+' + esc(tel) + ')' : '') : ' y selecciona el contacto') + '.' :
+            'Se prepara únicamente la imagen del ticket para pegarla o adjuntarla' + (tel ? ' en el chat de ' + esc(s.cliente || 'el cliente') + ' (+' + esc(tel) + ')' : ' en WhatsApp') + '.') + '</p>' +
+          '<div class="acciones"><button class="btn btn-wa" type="button" id="tk-wa">Enviar ticket por WhatsApp</button>' +
+          '<button class="btn btn-sec" type="button" id="tk-desc">Descargar imagen</button></div>' +
+          '<div id="tk-respaldo" class="oculto" role="status"><p id="tk-aviso"></p><a class="btn btn-sec btn-full" id="tk-chat" target="_blank" rel="noopener" href="' + esc(chat) + '">' + (tel ? 'Abrir chat de WhatsApp' : 'Abrir WhatsApp') + '</a></div>');
+        $('#tk-desc').onclick = function () { descargar(cv, nombre); };
+
+        function mostrarRespaldo(copiada) {
+          var aviso = copiada ? 'Imagen del ticket lista — pégala o adjúntala en el chat' : 'Imagen del ticket lista — pégala o adjúntala en el chat (se descargó la imagen)';
+          if (vista === ticketVista && $('#tk-respaldo')) {
+            $('#tk-aviso').textContent = aviso;
+            $('#tk-respaldo').classList.remove('oculto');
+          }
+          toast(aviso);
+        }
+        function respaldo() {
+          function bajar() { descargar(cv, nombre); mostrarRespaldo(false); }
+          try {
+            if (navigator.clipboard && navigator.clipboard.write && window.ClipboardItem) {
+              var item = new ClipboardItem({ 'image/png': blob });
+              Promise.resolve(navigator.clipboard.write([item])).then(function () { mostrarRespaldo(true); }, bajar);
+            } else bajar();
+          } catch (x) { bajar(); }
+        }
+        $('#tk-wa').onclick = function () {
+          var compartir = false;
+          try { compartir = !!(navigator.share && navigator.canShare && navigator.canShare({ files: [ticketFile] })); } catch (x) { }
+          if (compartir) {
+            try {
+              // Literalmente solo la imagen: sin texto, título ni enlace.
+              Promise.resolve(navigator.share({ files: [ticketFile] })).catch(function (e) {
+                if (e && e.name === 'AbortError') return;
+                respaldo();
+              });
+            } catch (e) { if (!e || e.name !== 'AbortError') respaldo(); }
+          } else respaldo();
+        };
+        window.__ultimoTicketWa = { href: chat, tel: tel, archivo: nombre, tipo: ticketFile.type };
+        window.__ultimoTicket = { id: s.id, ancho: cv.width, alto: cv.height };
+      });
+    }).catch(function (e) { toast((e && e.message) || 'No se pudo generar el ticket', true); });
   }
 
   // ---------- PATIO ----------
@@ -493,10 +568,11 @@
     var c = G.est.config || {};
     $('#a-tarifa').value = pesos(c.tarifa_operario_dia); $('#a-desc').value = c.descuento_resena_pct; $('#a-inact').value = c.dias_inactivo;
     $('#a-precios').innerHTML = '<tr><th>Paquete</th>' + G.cat.vehiculos.map(function (v) { return '<th>' + esc(v.nombre) + '</th>'; }).join('') + '</tr>' + G.cat.paquetes.map(function (p) {
-      return '<tr><td style="color:' + p.color + ';font-weight:700">' + esc(p.nombre) + '</td>' + G.cat.vehiculos.map(function (v) { return '<td><input data-p="' + p.id + '" data-v="' + v.id + '" inputmode="numeric" value="' + p.precios[v.id] + '"></td>'; }).join('') + '</tr>';
+      return '<tr><td style="color:' + p.color + ';font-weight:700">' + esc(p.nombre) + '</td>' + G.cat.vehiculos.map(function (v) { return aplica(p.precios[v.id]) ? '<td><input data-p="' + p.id + '" data-v="' + v.id + '" inputmode="numeric" aria-label="' + esc(p.nombre + ' · ' + v.nombre) + '" value="' + p.precios[v.id] + '"></td>' : '<td><span class="no-aplica" data-p="' + p.id + '" data-v="' + v.id + '">No aplica</span></td>'; }).join('') + '</tr>';
     }).join('');
     $('#a-guardar').onclick = function () {
       var precios = {}; $$('#a-precios input').forEach(function (i) { var p = i.getAttribute('data-p'); precios[p] = precios[p] || {}; precios[p][i.getAttribute('data-v')] = num(i.value); });
+      $$('#a-precios .no-aplica').forEach(function (i) { var p = i.getAttribute('data-p'); precios[p] = precios[p] || {}; precios[p][i.getAttribute('data-v')] = null; });
       cargando(true);
       api('guardarConfig', { tarifa_operario_dia: num($('#a-tarifa').value), descuento_resena_pct: num($('#a-desc').value), dias_inactivo: num($('#a-inact').value), precios: precios }).then(function (d) {
         cargando(false); G.est.config = d.config; G.cat.paquetes = d.paquetes; $('#op-tarifa').value = pesos(d.config.tarifa_operario_dia); totalOp(); pintarTicket(); toast('Ajustes guardados en la hoja');
