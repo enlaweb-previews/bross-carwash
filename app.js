@@ -12,7 +12,7 @@
   };
   var guardado = null; try { guardado = localStorage.getItem('bross_veh'); } catch (x) { }
   var st = { veh: VEH.some(function (v) { return v.id === guardado; }) ? guardado : 'auto' };
-  function pesos(n) { return '$ ' + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+  function pesos(n) { n = Number(n); return n > 0 ? '$ ' + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') : 'No aplica'; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function paq(id) { return PAQ.filter(function (p) { return p.id === id; })[0] || null; }
   function veh(id) { return VEH.filter(function (v) { return v.id === id; })[0]; }
