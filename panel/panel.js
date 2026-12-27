@@ -373,6 +373,18 @@
         (items.length ? items.map(tarjetaAuto).join('') : '<p class="vacio">Sin vehículos</p>') + '</div>';
     }).join('');
   }
+  var MSG_LISTO_DEF = 'Hola {nombre} 👋 ¡Tu {vehiculo} placa {placa} ya está listo en Bross Carwash Yopal! 🦍✨ Total {total}. Te esperamos en la Calle 13 N° 18-32.';
+  function plantillaListo(c) {
+    var v = c && c.mensaje_vehiculo_listo != null ? String(c.mensaje_vehiculo_listo) : '';
+    return v.trim() ? v : MSG_LISTO_DEF;
+  }
+  function mensajeListo(s) {
+    var nombre = String(s.cliente || '').trim().split(/\s+/)[0] || '';
+    var vars = { nombre: nombre, vehiculo: String(s.tipo || '').toLowerCase(), placa: String(s.placa || ''), total: pesos(s.valor) };
+    var texto = plantillaListo(G.est && G.est.config).replace(/[{](nombre|vehiculo|placa|total)[}]/g, function (_, k) { return vars[k]; });
+    if (!nombre) texto = texto.replace(/ {2,}/g, ' ').trim();
+    return texto;
+  }
   function tarjetaAuto(s) {
     var p = G.cat.paquetes.filter(function (x) { return String(s.paquete).indexOf(x.nombre) === 0; })[0], m = minutos(s), i = ESTADOS.indexOf(s.estado);
     var sig = { 'Recibido': 'Iniciar lavado', 'En proceso': 'Marcar listo', 'Listo': 'Entregar' }[s.estado];
@@ -380,7 +392,7 @@
     return '<div class="auto" data-id="' + esc(s.id) + '" style="--c:' + (p ? p.color : '#F2642B') + '"><div class="l1"><span class="pl">' + esc(s.placa) + '</span><b>' + esc(s.tipo) + '</b><span class="t' + (m > 90 && i < 2 ? ' alerta' : '') + '">' + t + '</span></div>' +
       '<div class="l2">' + esc(s.id) + ' · ' + esc(s.paquete) + ' · ' + pesos(s.valor) + ' · ' + esc(s.medio) + (s.cliente ? '<br>' + esc(s.cliente) : '') + (s.origen === 'EJEMPLO' ? ' <span class="ej">(ejemplo)</span>' : '') + '</div><div class="acc">' +
       (sig ? '<button class="btn btn-nar btn-mini" type="button" data-acc="avanzar">' + sig + ' →</button>' : '') +
-      (s.estado === 'Listo' && s.telefono ? '<a class="btn btn-wa btn-mini" target="_blank" rel="noopener" data-acc="listo" href="' + esc(wa(s.telefono, 'Hola' + (s.cliente ? ' ' + s.cliente.split(' ')[0] : '') + ' 👋 ¡Tu ' + String(s.tipo).toLowerCase() + ' placa ' + s.placa + ' ya está listo en Bross Carwash Yopal! 🦍✨ Total ' + pesos(s.valor) + '. Te esperamos en la Calle 13 N° 18-32.')) + '">Vehículo listo</a>' : '') +
+      (s.estado === 'Listo' && s.telefono ? '<a class="btn btn-wa btn-mini" target="_blank" rel="noopener" data-acc="listo" href="' + esc(wa(s.telefono, mensajeListo(s))) + '">Vehículo listo</a>' : '') +
       '<button class="btn btn-sec btn-mini" type="button" data-acc="ticket">Ver ticket</button>' +
       (i > 0 ? '<button class="btn btn-sec btn-mini" type="button" data-acc="atras" title="Devolver al estado anterior">↩ ' + ESTADOS[i - 1] + '</button>' : '') + '</div></div>';
   }
@@ -567,6 +579,7 @@
   function pintarAjustes() {
     var c = G.est.config || {};
     $('#a-tarifa').value = pesos(c.tarifa_operario_dia); $('#a-desc').value = c.descuento_resena_pct; $('#a-inact').value = c.dias_inactivo;
+    $('#a-msg-listo').value = plantillaListo(c);
     $('#a-precios').innerHTML = '<tr><th>Paquete</th>' + G.cat.vehiculos.map(function (v) { return '<th>' + esc(v.nombre) + '</th>'; }).join('') + '</tr>' + G.cat.paquetes.map(function (p) {
       return '<tr><td style="color:' + p.color + ';font-weight:700">' + esc(p.nombre) + '</td>' + G.cat.vehiculos.map(function (v) { return aplica(p.precios[v.id]) ? '<td><input data-p="' + p.id + '" data-v="' + v.id + '" inputmode="numeric" aria-label="' + esc(p.nombre + ' · ' + v.nombre) + '" value="' + p.precios[v.id] + '"></td>' : '<td><span class="no-aplica" data-p="' + p.id + '" data-v="' + v.id + '">No aplica</span></td>'; }).join('') + '</tr>';
     }).join('');
@@ -574,8 +587,10 @@
       var precios = {}; $$('#a-precios input').forEach(function (i) { var p = i.getAttribute('data-p'); precios[p] = precios[p] || {}; precios[p][i.getAttribute('data-v')] = num(i.value); });
       $$('#a-precios .no-aplica').forEach(function (i) { var p = i.getAttribute('data-p'); precios[p] = precios[p] || {}; precios[p][i.getAttribute('data-v')] = null; });
       cargando(true);
-      api('guardarConfig', { tarifa_operario_dia: num($('#a-tarifa').value), descuento_resena_pct: num($('#a-desc').value), dias_inactivo: num($('#a-inact').value), precios: precios }).then(function (d) {
-        cargando(false); G.est.config = d.config; G.cat.paquetes = d.paquetes; $('#op-tarifa').value = pesos(d.config.tarifa_operario_dia); totalOp(); pintarTicket(); toast('Ajustes guardados en la hoja');
+      api('guardarConfig', { tarifa_operario_dia: num($('#a-tarifa').value), descuento_resena_pct: num($('#a-desc').value), dias_inactivo: num($('#a-inact').value), mensaje_vehiculo_listo: $('#a-msg-listo').value.slice(0, 500), precios: precios }).then(function (d) {
+        cargando(false); G.est.config = d.config; G.cat.paquetes = d.paquetes; $('#op-tarifa').value = pesos(d.config.tarifa_operario_dia); totalOp(); pintarTicket(); pintarPatio(); $('#a-msg-listo').value = plantillaListo(d.config);
+        if (d.config.mensaje_vehiculo_listo === undefined) { toast('Se guardaron los demás ajustes, pero falta actualizar el servidor para guardar el mensaje de vehículo listo.', true); return; }
+        toast('Ajustes guardados en la hoja');
       }).catch(fallo);
     };
     $('#a-salir').onclick = function () { salir(); };

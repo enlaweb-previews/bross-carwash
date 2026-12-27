@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Bross Panel">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="panel.css?v=202612261751">
+<link rel="stylesheet" href="panel.css?v=202612261858">
 </head>
 <body>
 <section id="pin" class="pin">
@@ -125,6 +125,9 @@
           <div><label class="lbl" for="a-desc">% descuento por reseña</label><input class="campo" id="a-desc" inputmode="numeric"></div>
         </div>
         <label class="lbl" for="a-inact">Días para marcar cliente inactivo</label><input class="campo" id="a-inact" inputmode="numeric">
+        <label class="lbl" for="a-msg-listo" style="display:block;margin-top:14px">Mensaje de WhatsApp: vehículo listo</label>
+        <textarea class="campo" id="a-msg-listo" rows="4" maxlength="500" aria-describedby="a-msg-listo-ayuda"></textarea>
+        <p class="ayuda" id="a-msg-listo-ayuda">Variables: {nombre}, {vehiculo}, {placa}, {total}</p>
         <h2 style="margin-top:14px">Precios</h2>
         <div class="tabla-wrap"><table class="tabla" id="a-precios"></table></div>
         <button class="btn btn-nar btn-full" type="button" id="a-guardar">Guardar ajustes</button>
@@ -151,7 +154,7 @@
 <div class="modal oculto" id="modal" role="dialog" aria-modal="true"><div class="modal-caja"><button type="button" class="cerrar" id="modal-cerrar" aria-label="Cerrar">×</button><div id="modal-cuerpo"></div></div></div>
 <div class="toast" id="toast"></div>
 <div class="cargando oculto" id="cargando"><i></i></div>
-<script src="../config.js?v=202612261751"></script>
-<script src="panel.js?v=202612261751"></script>
+<script src="../config.js?v=202612261858"></script>
+<script src="panel.js?v=202612261858"></script>
 </body>
 </html>
