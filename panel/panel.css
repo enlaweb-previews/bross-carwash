@@ -170,3 +170,43 @@ textarea.campo{resize:vertical;min-height:70px}
 
 #t-precio,.tog{overflow-wrap:anywhere}
 #f-ticket{min-width:0}
+
+/* Caja directa, cuadre por fecha, Excel, borrar/editar (31/12/2026) */
+.caja-directa h2 small,.tarjeta h2 small{font-weight:500;color:var(--tx2);font-size:.8em}
+.cd-filas{display:grid;gap:10px;margin:8px 0}
+.cd-fila{border:1px solid var(--line);border-radius:14px;padding:10px;background:rgba(255,255,255,.02)}
+.cd-cab{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.cd-cab .quitar{background:none;border:0;color:#F87171;font-weight:700;font-size:13px;padding:6px}
+.fila3{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fila3>div:last-child{grid-column:1/-1}
+.placa-mini{text-transform:uppercase;letter-spacing:1px;font-weight:700}
+.cd-nota{font-size:12.5px;color:var(--tx2);margin-top:6px}
+.cd-total{margin:10px 0;text-align:right;color:var(--tx2)}
+.cd-total b{color:var(--tx);font-size:18px}
+.soltar{border:2px dashed #F2642B;border-radius:14px;padding:18px 12px;text-align:center;display:grid;gap:4px;cursor:pointer;margin:8px 0}
+.soltar span{font-size:13px;color:var(--tx2)}
+.soltar.encima{background:rgba(242,100,43,.15)}
+.lista-mini.registros li{align-items:center;flex-wrap:wrap}
+.lista-mini.registros li span{flex:1;min-width:150px}
+.lista-mini.registros small{color:var(--tx2)}
+.rid{color:#F2642B!important}
+.btn-peligro{background:#B91C1C;color:#fff;border:0}
+.tabla.previa{font-size:13px}
+.tabla.previa td,.tabla.previa th{white-space:nowrap}
+.fila-mal td{background:rgba(185,28,28,.18)}
+.fila-ej td{background:rgba(245,197,24,.12)}
+.mal{color:#F87171;font-weight:700}
+.bien{color:#2BB673;font-weight:700}
+input[type=date].campo{color-scheme:dark}
+
+.prev-lista{display:grid;gap:8px;margin:8px 0}
+.prev-fila{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;border:1px solid var(--line);border-radius:12px;padding:9px 10px;font-size:14px}
+.prev-fila.fila-mal{background:rgba(185,28,28,.18);border-color:#7f1d1d}
+.prev-fila.fila-ej{background:rgba(245,197,24,.10)}
+.prev-chk{display:grid;justify-items:center;gap:2px;font-size:11px;color:var(--tx2)}
+.prev-chk input{width:22px;height:22px;accent-color:#F2642B}
+.prev-datos{min-width:0;overflow-wrap:anywhere}
+.prev-datos small{color:var(--tx2)}
+.prev-estado{margin-top:3px;font-size:13px}
+.prev-valor{white-space:nowrap}
+.lbl small{color:var(--tx3);font-weight:500}

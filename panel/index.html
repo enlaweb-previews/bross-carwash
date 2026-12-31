@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Bross Panel">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="panel.css?v=202612261858">
+<link rel="stylesheet" href="panel.css?v=202612311100">
 </head>
 <body>
 <section id="pin" class="pin">
@@ -68,9 +68,38 @@
 
     <!-- CAJA -->
     <section class="vista oculto" id="v-caja">
-      <h1>Caja del día <small id="caja-fecha"></small></h1>
-      <div class="kpis" id="kpis"></div>
-      <div class="medios" id="medios"></div>
+      <h1>Caja</h1>
+      <div class="tarjeta caja-directa" id="caja-directa">
+        <h2>Registrar en caja <small>(sin pasar por Patio)</small></h2>
+        <p class="ayuda">Elige el día (hoy o uno anterior) y agrega los servicios cobrados. Placa y nombre son opcionales: si no los escribes queda <b>Cliente de paso</b> y no entra al CRM. Solo las filas con placa alimentan el CRM.</p>
+        <label class="lbl" for="cd-fecha">Día de los registros</label>
+        <input class="campo" type="date" id="cd-fecha">
+        <div id="cd-filas" class="cd-filas"></div>
+        <button class="btn btn-sec btn-full" type="button" id="cd-agregar">+ Agregar otra fila</button>
+        <div class="cd-total" id="cd-total"></div>
+        <button class="btn btn-nar btn-full" type="button" id="cd-guardar">Guardar registros en caja</button>
+        <h2 style="margin-top:18px">Cargar desde Excel</h2>
+        <p class="ayuda">Adjunta o arrastra la plantilla llena (.xlsx o .csv). Verás una vista previa con los errores antes de guardar.</p>
+        <div class="soltar" id="cd-soltar" tabindex="0" role="button" aria-label="Adjuntar o arrastrar archivo Excel">
+          <b>Arrastra aquí el archivo</b><span>o toca para elegirlo (.xlsx, .csv)</span>
+          <input type="file" id="cd-archivo" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden>
+        </div>
+        <a class="btn btn-sec btn-full" id="cd-plantilla" href="plantilla_caja_bross.xlsx" download="Plantilla_caja_Bross_Carwash.xlsx">⬇ Descargar plantilla</a>
+        <div id="cd-previa" class="oculto"></div>
+      </div>
+      <div class="tarjeta" id="cuadre-dia">
+        <h2>Cuadre del día <small id="cq-fecha"></small></h2>
+        <label class="lbl" for="cq-fecha-sel">Ver cuadre de otro día</label>
+        <input class="campo" type="date" id="cq-fecha-sel">
+        <div class="kpis" id="kpis"></div>
+        <div class="medios" id="medios"></div>
+        <p class="ayuda" id="cq-origen"></p>
+        <h2 style="margin-top:10px">Registros de caja de este día</h2>
+        <ul class="lista-mini registros" id="cq-caja"></ul>
+        <h2 style="margin-top:10px">Servicios del Patio de este día</h2>
+        <ul class="lista-mini registros" id="cq-patio"></ul>
+        <div id="cq-anulados-box" class="oculto"><h2 style="margin-top:10px">Anulados (no suman)</h2><ul class="lista-mini registros" id="cq-anulados"></ul></div>
+      </div>
       <div class="tarjeta">
         <h2>Generar pago al operario</h2>
         <p class="ayuda">¿Cuántos operarios trabajaron hoy? Si solo trabajó Fabio, deja 0: queda registrado y no se paga.</p>
@@ -154,7 +183,8 @@
 <div class="modal oculto" id="modal" role="dialog" aria-modal="true"><div class="modal-caja"><button type="button" class="cerrar" id="modal-cerrar" aria-label="Cerrar">×</button><div id="modal-cuerpo"></div></div></div>
 <div class="toast" id="toast"></div>
 <div class="cargando oculto" id="cargando"><i></i></div>
-<script src="../config.js?v=202612261858"></script>
-<script src="panel.js?v=202612261858"></script>
+<script src="../config.js?v=202612311100"></script>
+<script src="leer_excel.js?v=202612311100"></script>
+<script src="panel.js?v=202612311100"></script>
 </body>
 </html>
