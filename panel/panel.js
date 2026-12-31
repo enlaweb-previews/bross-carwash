@@ -70,7 +70,7 @@
       $('#pin-msg').textContent = e.pin ? 'PIN incorrecto' : (e.message || 'Sin conexión'); $('#pin-msg').classList.add('err');
     });
   }
-  function salir(msg) { sessionStorage.removeItem('bross_pin'); G.pin = ''; tecleo = ''; puntos(); $('#app').classList.add('oculto'); $('#pin').classList.remove('oculto'); $('#pin-msg').textContent = msg || 'Escribe el PIN (demo: 0000)'; }
+  function salir(msg) { sessionStorage.removeItem('bross_pin'); G.pin = ''; tecleo = ''; puntos(); $('#app').classList.add('oculto'); $('#pin').classList.remove('oculto'); $('#pin-msg').textContent = msg || 'Escribe el PIN'; }
 
   // ---------- navegación ----------
   function ir(v) {
@@ -280,7 +280,7 @@
         ctx.font = '500 16px ' + BA; ctx.fillStyle = '#6B7280';
         lineas(ctx, ADVERTENCIA, W - 2 * M).forEach(function (l) { if (real) ctx.fillText(l, M, y); y += 21; });
         y += 12; ctx.font = '500 14px ' + BA; ctx.fillStyle = '#9CA3AF'; ctx.textAlign = 'center';
-        if (real) ctx.fillText('Ticket generado con el panel DEMO · ZASCA Tecnologías – Cámara de Comercio de Casanare', W / 2, y);
+        if (real) ctx.fillText('Ticket generado con el panel · ZASCA Tecnologías – Cámara de Comercio de Casanare', W / 2, y);
         return y + 30;
       }
       cv.width = W; cv.height = 3000; var ctx = cv.getContext('2d'); var h = dibujar(ctx, false);
@@ -390,7 +390,7 @@
     var sig = { 'Recibido': 'Iniciar lavado', 'En proceso': 'Marcar listo', 'Listo': 'Entregar' }[s.estado];
     var t = s.estado === 'Entregado' ? 'Salió ' + hora12(s.horaSalida) + ' · ' + dur(m) : (s.fecha !== G.est.fecha ? 'Desde ' + fechaLarga(s.fecha) : dur(m));
     return '<div class="auto" data-id="' + esc(s.id) + '" style="--c:' + (p ? p.color : '#F2642B') + '"><div class="l1"><span class="pl">' + esc(s.placa) + '</span><b>' + esc(s.tipo) + '</b><span class="t' + (m > 90 && i < 2 ? ' alerta' : '') + '">' + t + '</span></div>' +
-      '<div class="l2">' + esc(s.id) + ' · ' + esc(s.paquete) + ' · ' + pesos(s.valor) + ' · ' + esc(s.medio) + (s.cliente ? '<br>' + esc(s.cliente) : '') + (s.origen === 'EJEMPLO' ? ' <span class="ej">(ejemplo)</span>' : '') + '</div><div class="acc">' +
+      '<div class="l2">' + esc(s.id) + ' · ' + esc(s.paquete) + ' · ' + pesos(s.valor) + ' · ' + esc(s.medio) + (s.cliente ? '<br>' + esc(s.cliente) : '') + '</div><div class="acc">' +
       (sig ? '<button class="btn btn-nar btn-mini" type="button" data-acc="avanzar">' + sig + ' →</button>' : '') +
       (s.estado === 'Listo' && s.telefono ? '<a class="btn btn-wa btn-mini" target="_blank" rel="noopener" data-acc="listo" href="' + esc(wa(s.telefono, mensajeListo(s))) + '">Vehículo listo</a>' : '') +
       '<button class="btn btn-sec btn-mini" type="button" data-acc="ticket">Ver ticket</button>' +
@@ -423,6 +423,7 @@
     $('#g-cat').innerHTML = CATEGORIAS.map(function (c) { return '<option>' + c + '</option>'; }).join('');
     $('#g-valor').onblur = function () { if (num(this.value)) this.value = pesos(num(this.value)); };
     $('#g-guardar').onclick = guardarGasto;
+    iniciarFechasSalidas();
     pintarSegGasto(); totalOp();
   }
   function pintarSegGasto() {
@@ -432,7 +433,7 @@
   function totalOp() {
     $('#op-cant').textContent = OP.cant; var t = OP.cant * (num($('#op-tarifa').value) || 0), box = $('#op-total');
     box.classList.toggle('cero', OP.cant === 0);
-    box.innerHTML = OP.cant === 0 ? 'Hoy solo trabajó Fabio<b>No se paga operario</b>' : OP.cant + ' operario(s) × ' + pesos(num($('#op-tarifa').value)) + '<b>' + pesos(t) + '</b>';
+    box.innerHTML = OP.cant === 0 ? (($('#op-fecha').value && $('#op-fecha').value !== hoyApp()) ? 'Ese día solo trabajó Fabio<b>' : 'Hoy solo trabajó Fabio<b>') + 'No se paga operario</b>' : OP.cant + ' operario(s) × ' + pesos(num($('#op-tarifa').value)) + '<b>' + pesos(t) + '</b>';
     $('#op-generar').textContent = OP.cant === 0 ? 'Registrar día sin operarios' : 'Generar pago al operario';
   }
   function pintarCaja() {
@@ -440,29 +441,101 @@
     if (f > G.est.fecha) f = G.est.fecha;
     $('#cq-fecha-sel').max = G.est.fecha; $('#cd-fecha').max = G.est.fecha;
     cargarCuadre(f);
-    $('#turnos').innerHTML = G.est.turnos.map(function (t) { return '<li><span>' + (t.cantidad === 0 ? 'Solo Fabio (sin pago)' : t.cantidad + ' operario(s) · ' + esc(t.nota || '') + (t.recibo ? ' · ' + t.recibo : '')) + '</span><b>' + pesos(t.total) + '</b></li>'; }).join('');
-    $('#gastos').innerHTML = G.est.gastos.map(function (g) { return '<li><span>' + esc(g.categoria) + (g.nota ? ' · ' + esc(g.nota) : '') + ' · ' + g.medio + '</span><b>' + pesos(g.valor) + '</b></li>'; }).join('');
+    marcarFechaCaja();
+    mostrarSalidas('gastos'); mostrarSalidas('turnos');
     api('resumen', { dias: 10 }).then(function (r) {
       $('#t-dias').innerHTML = '<tr><th>Día</th><th>Serv.</th><th>Ingresos</th><th>Gastos</th><th>Operarios</th><th>Neto</th></tr>' + r.dias.map(function (d) {
         return '<tr><td>' + fechaLarga(d.clave).slice(0, 5) + '</td><td>' + d.servicios + '</td><td>' + pesos(d.ingresos) + '</td><td>' + pesos(d.gastos) + '</td><td>' + pesos(d.operarios) + '</td><td' + (d.neto < 0 ? ' class="neg"' : '') + '>' + pesos(d.neto) + '</td></tr>';
       }).join('');
     }).catch(function () { });
   }
+  var SALIDAS = {
+    gastos: { fecha: '#g-fecha', aviso: '#g-fecha-aviso', lista: '#gastos', dia: '#gastos-dia', titulo: 'Gastos', seq: 0 },
+    turnos: { fecha: '#op-fecha', aviso: '#op-fecha-aviso', lista: '#turnos', dia: '#turnos-dia', titulo: 'Pagos a operarios', seq: 0 }
+  };
+  function iniciarFechasSalidas() {
+    Object.keys(SALIDAS).forEach(function (k) {
+      var el = $(SALIDAS[k].fecha);
+      el.value = hoyApp(); el.max = hoyApp();
+      el.oninput = function () { marcarFechaSalida(k); };
+      el.onchange = function () { mostrarSalidas(k); };
+    });
+  }
+  function marcarFechaSalida(k) {
+    var c = SALIDAS[k], el = $(c.fecha), aviso = $(c.aviso), hoy = hoyApp();
+    el.max = hoy;
+    var otro = !!el.value && el.value !== hoy;
+    el.classList.toggle('fecha-otra', otro);
+    aviso.classList.toggle('oculto', !otro);
+    aviso.textContent = !otro ? '' : el.value > hoy ? 'No se pueden registrar días futuros' :
+      'Se guardará en el día ' + fechaLarga(el.value) + '. Puedes registrar varios seguidos sin volver a escoger la fecha.';
+    if (k === 'turnos') totalOp();
+  }
+  function marcarFechaCaja() {
+    var el = $('#cd-fecha'); if (el) el.classList.toggle('fecha-otra', !!el.value && el.value !== hoyApp());
+  }
+  function leerFechaSalida(id) {
+    var el = $(id), v = el.value;
+    if (!v || (el.validity && el.validity.badInput)) return { error: 'Elige el día' };
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+    if (!m) return { error: 'Fecha inválida' };
+    var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    if (d.getUTCFullYear() !== +m[1] || d.getUTCMonth() !== +m[2] - 1 || d.getUTCDate() !== +m[3]) return { error: 'Fecha inválida' };
+    if (v > hoyApp()) return { error: 'No se pueden registrar días futuros' };
+    return { fecha: v };
+  }
+  function pintarListaSalidas(k, datos, f) {
+    var c = SALIDAS[k];
+    $(c.dia).textContent = c.titulo + ' del ' + fechaLarga(f) + (f === hoyApp() ? ' (hoy)' : '');
+    if (k === 'turnos') {
+      $(c.lista).innerHTML = datos.turnos.length ? datos.turnos.map(function (t) {
+        return '<li><span>' + (t.cantidad === 0 ? 'Solo Fabio (sin pago)' : t.cantidad + ' operario(s) · ' + esc(t.nota || '') + (t.recibo ? ' · ' + t.recibo : '')) + '</span><b>' + pesos(t.total) + '</b></li>';
+      }).join('') : '<li><span>Sin pagos a operarios este día</span></li>';
+    } else {
+      $(c.lista).innerHTML = datos.gastos.length ? datos.gastos.map(function (g) {
+        return '<li><span>' + esc(g.categoria) + (g.nota ? ' · ' + esc(g.nota) : '') + ' · ' + esc(g.medio) + '</span><b>' + pesos(g.valor) + '</b></li>';
+      }).join('') : '<li><span>Sin gastos este día</span></li>';
+    }
+  }
+  function mostrarSalidas(k) {
+    var c = SALIDAS[k], seq = ++c.seq;
+    marcarFechaSalida(k);
+    var fc = leerFechaSalida(c.fecha);
+    if (fc.error) { $(c.lista).innerHTML = ''; $(c.dia).textContent = ''; return; }
+    if (fc.fecha === hoyApp()) { pintarListaSalidas(k, G.est, fc.fecha); return; }
+    $(c.lista).innerHTML = ''; $(c.dia).textContent = 'Cargando ' + c.titulo.toLowerCase() + ' del ' + fechaLarga(fc.fecha) + '…';
+    api('cajaDia', { fecha: fc.fecha }).then(function (d) {
+      if (seq === c.seq) pintarListaSalidas(k, d, fc.fecha);
+    }).catch(function (e) {
+      if (seq !== c.seq) return;
+      $(c.dia).textContent = 'No se pudo cargar la lista del ' + fechaLarga(fc.fecha);
+      if (e && e.pin) fallo(e);
+    });
+  }
+  var guardandoSalida = { gastos: false, turnos: false };
   function guardarGasto() {
+    if (guardandoSalida.gastos) return;
+    var fc = leerFechaSalida('#g-fecha'); if (fc.error) { toast(fc.error, true); return; }
     var v = num($('#g-valor').value); if (!v) { toast('Escribe el valor del gasto', true); return; }
-    cargando(true);
-    api('registrarGasto', { tipo: GA.tipo, categoria: $('#g-cat').value, valor: v, medio: GA.medio, nota: $('#g-nota').value }).then(function (d) {
-      cargando(false); toast('Gasto ' + d.gasto.id + ' guardado'); $('#g-valor').value = ''; $('#g-nota').value = ''; recargar(true);
-    }).catch(fallo);
+    guardandoSalida.gastos = true; cargando(true);
+    api('registrarGasto', { fecha: fc.fecha, tipo: GA.tipo, categoria: $('#g-cat').value, valor: v, medio: GA.medio, nota: $('#g-nota').value }).then(function (d) {
+      guardandoSalida.gastos = false;
+      cargando(false); toast('Gasto ' + d.gasto.id + ' guardado' + (fc.fecha !== hoyApp() ? ' en el ' + fechaLarga(fc.fecha) : ''));
+      $('#g-valor').value = ''; $('#g-nota').value = '';
+      $('#cq-fecha-sel').value = fc.fecha; recargar(true);
+    }).catch(function (e) { guardandoSalida.gastos = false; fallo(e); });
   }
   function generarPago() {
+    if (guardandoSalida.turnos) return;
+    var fc = leerFechaSalida('#op-fecha'); if (fc.error) { toast(fc.error, true); return; }
     var tarifa = num($('#op-tarifa').value) || 70000;
-    cargando(true);
-    api('generarPagoOperario', { cantidad: OP.cant, tarifa: tarifa, medio: $('#op-medio').value, nota: $('#op-nota').value }).then(function (d) {
+    guardandoSalida.turnos = true; cargando(true);
+    api('generarPagoOperario', { fecha: fc.fecha, cantidad: OP.cant, tarifa: tarifa, medio: $('#op-medio').value, nota: $('#op-nota').value }).then(function (d) {
+      guardandoSalida.turnos = false;
       cargando(false); $('#op-nota').value = '';
-      if (d.pago.total > 0) verRecibo(d.pago); else toast('Registrado: hoy solo trabajó Fabio, no se paga operario');
-      OP.cant = 0; totalOp(); recargar(true);
-    }).catch(fallo);
+      if (d.pago.total > 0) verRecibo(d.pago); else toast('Registrado: ' + (fc.fecha === hoyApp() ? 'hoy' : 'el ' + fechaLarga(fc.fecha)) + ' solo trabajó Fabio, no se paga operario');
+      OP.cant = 0; totalOp(); $('#cq-fecha-sel').value = fc.fecha; recargar(true);
+    }).catch(function (e) { guardandoSalida.turnos = false; fallo(e); });
   }
   function lienzoRecibo(pg) {
     return Promise.all([cargarImg('../img/logo_ticket.png'), document.fonts ? document.fonts.ready : null]).then(function (im) {
@@ -482,7 +555,7 @@
       ctx.font = '700 32px ' + CN; ctx.fillStyle = '#14161A'; ctx.fillText('TOTAL PAGADO', M, y); ctx.textAlign = 'right'; ctx.font = '58px ' + AN; ctx.fillStyle = '#F2642B'; ctx.fillText(pesos(pg.total), W - M, y + 6);
       y += 120; ctx.strokeStyle = '#14161A'; ctx.lineWidth = 2; ctx.textAlign = 'center'; ctx.font = '500 20px ' + BA; ctx.fillStyle = '#3A3F47';
       [[M, 'Recibí conforme (operario)'], [W / 2 + 20, 'Entregó: Fabio Andrés Espitia']].forEach(function (f) { ctx.beginPath(); ctx.moveTo(f[0], y); ctx.lineTo(f[0] + W / 2 - M - 20, y); ctx.stroke(); ctx.fillText(f[1], f[0] + (W / 2 - M - 20) / 2, y + 30); });
-      ctx.font = '500 14px ' + BA; ctx.fillStyle = '#9CA3AF'; ctx.fillText('Bross Carwash Yopal · Calle 13 N° 18-32 · Generado con el panel DEMO · ZASCA Tecnologías', W / 2, H - 28);
+      ctx.font = '500 14px ' + BA; ctx.fillStyle = '#9CA3AF'; ctx.fillText('Bross Carwash Yopal · Calle 13 N° 18-32 · Generado con el panel · ZASCA Tecnologías', W / 2, H - 28);
       return cv;
     });
   }
@@ -514,7 +587,7 @@
     $('#crm-nuevo').onclick = function () { editarCliente(null); };
     $('#crm-lista').onclick = function (e) {
       var b = e.target.closest('[data-c]'); if (!b) return; var c = G.clientes.filter(function (x) { return x.placa === b.closest('.cli').getAttribute('data-placa'); })[0], a = b.getAttribute('data-c');
-      if (a === 'editar') editarCliente(c); else mensajeCliente(c, a);
+      if (!c) return; if (a === 'editar') editarCliente(c); else if (a === 'borrar') confirmarBorrarCliente(c); else mensajeCliente(c, a);
     };
   }
   function pintarCrm() {
@@ -530,11 +603,27 @@
     $('#crm-lista').innerHTML = l.length ? l.map(function (c) {
       return '<div class="cli" data-placa="' + esc(c.placa) + '"><div class="l1"><b>' + esc(c.nombre || 'Sin nombre') + '</b><span class="pl">' + esc(c.placa) + '</span>' +
         (c.cumpleMes ? '<span class="tag cum">🎂 ' + (c.cumpleHoy ? 'Hoy' : esc(String(c.cumpleanos).slice(-5).split('-').reverse().join('/'))) + '</span>' : '') +
-        (c.inactivo ? '<span class="tag ina">Inactivo ' + c.diasSinVolver + ' d</span>' : '') + (c.origen === 'EJEMPLO' ? '<span class="tag ej">Ejemplo</span>' : '') + '</div>' +
+        (c.inactivo ? '<span class="tag ina">Inactivo ' + c.diasSinVolver + ' d</span>' : '') + '</div>' +
         '<div class="l2">' + esc(c.tipo) + (c.telefono ? ' · ' + esc(c.telefono) : '') + '<br>Último: ' + esc(c.ultimoServicio || '—') + (c.fechaUltimo ? ' (' + fechaLarga(c.fechaUltimo) + ', hace ' + c.diasSinVolver + ' d)' : '') + ' · ' + c.visitas + ' visita(s) · ' + pesos(c.gastado) + '</div>' +
         '<div class="acc">' + (c.telefono ? '<button class="btn btn-wa btn-mini" type="button" data-c="wa">WhatsApp</button>' : '') + (c.correo ? '<button class="btn btn-sec btn-mini" type="button" data-c="mail">Correo</button>' : '') +
-        '<button class="btn btn-sec btn-mini" type="button" data-c="editar">Editar</button></div></div>';
+        '<button class="btn btn-sec btn-mini" type="button" data-c="editar">Editar</button>' +
+        '<button class="btn btn-peligro btn-mini" type="button" data-c="borrar">Borrar</button></div></div>';
     }).join('') : '<p class="ayuda">No hay clientes con ese filtro.</p>';
+  }
+  function confirmarBorrarCliente(c) {
+    modal('<h2>Borrar cliente</h2><p>¿Borrar este cliente del CRM?</p><p><b>Placa:</b> ' + esc(c.placa) + '<br><b>Nombre:</b> ' + esc(c.nombre || 'Sin nombre') + '</p>' +
+      '<p class="ayuda">Solo se borra del CRM. El historial de servicios y sus placas se conservan. Esta acción no se puede deshacer desde el panel.</p>' +
+      '<div class="acciones"><button class="btn btn-peligro" type="button" id="crm-borrar-si">Sí, borrar</button><button class="btn btn-sec" type="button" id="crm-borrar-no">Cancelar</button></div>');
+    $('#crm-borrar-no').onclick = cerrarModal;
+    $('#crm-borrar-si').onclick = function () {
+      cerrarModal(); cargando(true);
+      api('borrarCliente', { placa: c.placa }).then(function () {
+        cargando(false); toast('Cliente ' + c.placa + ' borrado del CRM');
+        G.clientes = G.clientes.filter(function (x) { return x.placa !== c.placa; });
+        if (G.crm) G.crm.clientes = G.clientes;
+        pintarCrm(); recargar(true);
+      }).catch(fallo);
+    };
   }
   function mensajeCliente(c, canal) {
     var P = plantillas(), def = c.cumpleMes ? 'cumple' : c.inactivo ? 'mantenimiento' : 'resena';
@@ -651,7 +740,8 @@
     $('#cd-agregar').onclick = function () { var ult = CD.filas[CD.filas.length - 1], n = nuevaFila(); if (ult) { n.servicio = ult.servicio; n.tipo = ult.tipo; n.medio = ult.medio; } CD.filas.push(n); pintarFilas(); };
     $('#cd-guardar').onclick = guardarFilas;
     $('#cq-fecha-sel').onchange = function () { cargarCuadre(this.value || hoyApp()); };
-    $('#cd-fecha').onchange = function () { if (this.value) { $('#cq-fecha-sel').value = this.value; cargarCuadre(this.value); } };
+    $('#cd-fecha').oninput = marcarFechaCaja;
+    $('#cd-fecha').onchange = function () { marcarFechaCaja(); if (this.value) { $('#cq-fecha-sel').value = this.value; cargarCuadre(this.value); } };
     var zona = $('#cd-soltar'), inp = $('#cd-archivo');
     zona.onclick = function () { inp.click(); };
     zona.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inp.click(); } };

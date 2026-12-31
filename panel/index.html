@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Panel Bross Carwash · DEMO</title>
+<title>Panel Bross Carwash</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#14161A">
 <link rel="manifest" href="manifest.webmanifest">
@@ -13,15 +13,14 @@
 <meta name="apple-mobile-web-app-title" content="Bross Panel">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="panel.css?v=202612311100">
+<link rel="stylesheet" href="panel.css?v=202612311130">
 </head>
 <body>
 <section id="pin" class="pin">
   <img src="../img/logo.png" alt="Bross Carwash Yopal" class="pin-logo">
   <p class="pin-tit">Panel del negocio</p>
-  <span class="demo-badge">DEMO · Datos de ejemplo</span>
   <div class="pin-dots" id="pin-dots"><i></i><i></i><i></i><i></i></div>
-  <p class="pin-msg" id="pin-msg">Escribe el PIN (demo: 0000)</p>
+  <p class="pin-msg" id="pin-msg">Escribe el PIN</p>
   <div class="teclado" id="teclado"></div>
   <div class="credito-enlaweb"><a href="https://enlaweb.click" target="_blank" rel="noopener"><span class="credito-texto">Desarrollo web por</span><img src="https://enlaweb.click/logo-dotc.png" alt="enlaweb.click" width="26" height="26"><strong><span class="marca">enlaweb</span><span class="dominio">.click</span></strong></a></div>
 </section>
@@ -30,7 +29,6 @@
   <header class="top">
     <img src="../img/ic/icon-192.png" alt="">
     <div><b>Bross Carwash</b><small id="top-fecha"></small></div>
-    <span class="demo-badge">DEMO · Datos de ejemplo</span>
     <button type="button" class="ico" id="btn-recargar" aria-label="Actualizar">⟳</button>
   </header>
 
@@ -102,7 +100,10 @@
       </div>
       <div class="tarjeta">
         <h2>Generar pago al operario</h2>
-        <p class="ayuda">¿Cuántos operarios trabajaron hoy? Si solo trabajó Fabio, deja 0: queda registrado y no se paga.</p>
+        <label class="lbl" for="op-fecha">Día del pago</label>
+        <input class="campo" type="date" id="op-fecha" aria-describedby="op-fecha-aviso">
+        <p class="fecha-aviso oculto" id="op-fecha-aviso"></p>
+        <p class="ayuda">¿Cuántos operarios trabajaron ese día? Si solo trabajó Fabio, deja 0: queda registrado y no se paga.</p>
         <div class="stepper"><button type="button" id="op-menos" aria-label="Menos">−</button><output id="op-cant">0</output><button type="button" id="op-mas" aria-label="Más">+</button></div>
         <div class="fila2">
           <div><label class="lbl" for="op-tarifa">Pago por día (c/u)</label><input class="campo" id="op-tarifa" inputmode="numeric"></div>
@@ -111,10 +112,14 @@
         <label class="lbl" for="op-nota">Nombres / nota</label><input class="campo" id="op-nota" maxlength="150" placeholder="Ej.: Juan y Pedro">
         <div class="op-total" id="op-total"></div>
         <button class="btn btn-nar btn-full" type="button" id="op-generar">Generar pago al operario</button>
+        <p class="ayuda lista-dia" id="turnos-dia"></p>
         <ul class="lista-mini" id="turnos"></ul>
       </div>
       <div class="tarjeta">
         <h2>Registrar gasto o insumo</h2>
+        <label class="lbl" for="g-fecha">Día del gasto</label>
+        <input class="campo" type="date" id="g-fecha" aria-describedby="g-fecha-aviso">
+        <p class="fecha-aviso oculto" id="g-fecha-aviso"></p>
         <div class="seg dos" id="g-tipo"></div>
         <div class="fila2">
           <div><span class="lbl">Categoría</span><select class="campo" id="g-cat"></select></div>
@@ -123,6 +128,7 @@
         <span class="lbl">Medio</span><div class="seg tres" id="g-medio"></div>
         <label class="lbl" for="g-nota">Nota</label><input class="campo" id="g-nota" maxlength="200" placeholder="Ej.: galón shampoo pH neutro">
         <button class="btn btn-sec btn-full" type="button" id="g-guardar">Guardar gasto</button>
+        <p class="ayuda lista-dia" id="gastos-dia"></p>
         <ul class="lista-mini" id="gastos"></ul>
       </div>
       <div class="tarjeta">
@@ -165,7 +171,6 @@
         <a class="btn btn-sec btn-full" id="a-sheet" target="_blank" rel="noopener">Abrir hoja de cálculo</a>
         <a class="btn btn-sec btn-full" href="../" target="_blank" rel="noopener">Ver catálogo público</a>
         <button class="btn btn-sec btn-full" type="button" id="a-salir">Cerrar sesión</button>
-        <p class="ayuda">Demo desarrollada por ZASCA Tecnologías – Cámara de Comercio de Casanare. Todos los clientes, placas y cifras precargados son de ejemplo.</p>
       </div>
     </section>
   </main>
@@ -183,8 +188,8 @@
 <div class="modal oculto" id="modal" role="dialog" aria-modal="true"><div class="modal-caja"><button type="button" class="cerrar" id="modal-cerrar" aria-label="Cerrar">×</button><div id="modal-cuerpo"></div></div></div>
 <div class="toast" id="toast"></div>
 <div class="cargando oculto" id="cargando"><i></i></div>
-<script src="../config.js?v=202612311100"></script>
-<script src="leer_excel.js?v=202612311100"></script>
-<script src="panel.js?v=202612311100"></script>
+<script src="../config.js?v=202612311130"></script>
+<script src="leer_excel.js?v=202612311130"></script>
+<script src="panel.js?v=202612311130"></script>
 </body>
 </html>

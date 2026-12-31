@@ -210,3 +210,9 @@ input[type=date].campo{color-scheme:dark}
 .prev-estado{margin-top:3px;font-size:13px}
 .prev-valor{white-space:nowrap}
 .lbl small{color:var(--tx3);font-weight:500}
+
+/* Fechas de gastos y pagos (v6) */
+input[type=date].campo.fecha-otra,input[type=date].campo.fecha-otra:focus{background:rgba(242,100,43,.22);border:2px solid #F2642B;color:#fff}
+.fecha-aviso{color:#FF9A70;font-size:13px;margin:6px 0}
+.lista-dia{margin-top:14px;font-weight:600}
+#g-fecha{margin-bottom:12px}
