@@ -484,26 +484,61 @@
     if (v > hoyApp()) return { error: 'No se pueden registrar días futuros' };
     return { fecha: v };
   }
+  var LISTAS_SALIDAS = {};
+  function conceptoSalida(k, x) {
+    if (k === 'turnos') return x.cantidad === 0 ? 'Solo Fabio (sin pago)' : x.cantidad + ' operario(s)';
+    return x.categoria || 'Gasto';
+  }
+  function htmlSalidas(contenedor, k, datos, anulados, f) {
+    var lista = (datos && datos[anulados ? k + 'Anulados' : k]) || [];
+    LISTAS_SALIDAS[contenedor] = (LISTAS_SALIDAS[contenedor] || {});
+    LISTAS_SALIDAS[contenedor][k] = { lista: lista, fecha: f };
+    return lista.map(function (x, i) {
+      var texto;
+      if (k === 'turnos') texto = x.cantidad === 0 ? 'Solo Fabio (sin pago)' : x.cantidad + ' operario(s) · ' + esc(x.nota || '') + (x.recibo ? ' · ' + esc(x.recibo) : '');
+      else texto = esc(x.categoria) + (x.nota ? ' · ' + esc(x.nota) : '') + ' · ' + esc(x.medio);
+      if (anulados) texto = '<b>ANULADO</b> · ' + (k === 'turnos' ? 'Pago a operarios: ' : 'Gasto: ') + texto;
+      return '<li><span>' + texto + (anulados && x.historial ? '<br><small>' + esc(x.historial) + '</small>' : '') + '</span><b>' + pesos(k === 'turnos' ? x.total : x.valor) + '</b>' +
+        (!anulados && x.clave ? '<button type="button" class="btn btn-sec btn-mini" data-anular-salida="' + k + '" data-n="' + i + '">Anular</button>' : '') + '</li>';
+    }).join('');
+  }
   function pintarListaSalidas(k, datos, f) {
     var c = SALIDAS[k];
     $(c.dia).textContent = c.titulo + ' del ' + fechaLarga(f) + (f === hoyApp() ? ' (hoy)' : '');
-    if (k === 'turnos') {
-      $(c.lista).innerHTML = datos.turnos.length ? datos.turnos.map(function (t) {
-        return '<li><span>' + (t.cantidad === 0 ? 'Solo Fabio (sin pago)' : t.cantidad + ' operario(s) · ' + esc(t.nota || '') + (t.recibo ? ' · ' + t.recibo : '')) + '</span><b>' + pesos(t.total) + '</b></li>';
-      }).join('') : '<li><span>Sin pagos a operarios este día</span></li>';
-    } else {
-      $(c.lista).innerHTML = datos.gastos.length ? datos.gastos.map(function (g) {
-        return '<li><span>' + esc(g.categoria) + (g.nota ? ' · ' + esc(g.nota) : '') + ' · ' + esc(g.medio) + '</span><b>' + pesos(g.valor) + '</b></li>';
-      }).join('') : '<li><span>Sin gastos este día</span></li>';
-    }
+    $(c.lista).innerHTML = htmlSalidas(c.lista, k, datos, false, f) || '<li><span>' + (k === 'turnos' ? 'Sin pagos a operarios este día' : 'Sin gastos este día') + '</span></li>';
+    var an = htmlSalidas(c.lista + '-anulados', k, datos, true, f);
+    $(c.lista + '-anulados').innerHTML = an;
+    $(c.lista + '-anulados-box').classList.toggle('oculto', !an);
   }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-anular-salida]'); if (!b) return;
+    var ul = b.closest('ul'), k = b.getAttribute('data-anular-salida');
+    var grupo = ul && LISTAS_SALIDAS['#' + ul.id] && LISTAS_SALIDAS['#' + ul.id][k];
+    var x = grupo && grupo.lista[Number(b.getAttribute('data-n'))]; if (!x) return;
+    var gasto = k === 'gastos', fecha = x.fecha || grupo.fecha;
+    var concepto = conceptoSalida(k, x) + (x.nota ? ' · ' + x.nota : '');
+    modal('<h2>' + (gasto ? 'Anular gasto' : 'Anular pago a operarios') + '</h2>' +
+      '<p><b>Concepto:</b> ' + esc(concepto) + '<br><b>Valor:</b> ' + pesos(gasto ? x.valor : x.total) + '<br><b>Fecha:</b> ' + esc(fechaLarga(fecha)) + '</p>' +
+      '<p>El registro queda marcado como <b>ANULADO</b> y deja de sumar en la caja. No se borra el historial.</p>' +
+      '<label class="lbl" for="as-motivo">Motivo <small>(opcional)</small></label><input class="campo" id="as-motivo" maxlength="150">' +
+      '<div class="acciones"><button class="btn btn-peligro" type="button" id="as-si">Sí, anular</button><button class="btn btn-sec" type="button" id="as-no">Cancelar</button></div>');
+    $('#as-no').onclick = cerrarModal;
+    $('#as-si').onclick = function () {
+      var datos = { fecha: fecha, clave: x.clave, motivo: $('#as-motivo').value };
+      if (gasto) datos.id = x.id; else datos.fila = x.fila;
+      cerrarModal(); cargando(true);
+      api(gasto ? 'anularGasto' : 'anularPagoOperario', datos).then(function () {
+        cargando(false); toast(gasto ? 'Gasto anulado' : 'Pago a operarios anulado'); recargar(true);
+      }).catch(function (err) { fallo(err); if (!(err && err.pin)) recargar(true); });
+    };
+  });
   function mostrarSalidas(k) {
     var c = SALIDAS[k], seq = ++c.seq;
     marcarFechaSalida(k);
     var fc = leerFechaSalida(c.fecha);
-    if (fc.error) { $(c.lista).innerHTML = ''; $(c.dia).textContent = ''; return; }
+    if (fc.error) { $(c.lista).innerHTML = ''; $(c.dia).textContent = ''; $(c.lista + '-anulados').innerHTML = ''; $(c.lista + '-anulados-box').classList.add('oculto'); return; }
     if (fc.fecha === hoyApp()) { pintarListaSalidas(k, G.est, fc.fecha); return; }
-    $(c.lista).innerHTML = ''; $(c.dia).textContent = 'Cargando ' + c.titulo.toLowerCase() + ' del ' + fechaLarga(fc.fecha) + '…';
+    $(c.lista).innerHTML = ''; $(c.lista + '-anulados').innerHTML = ''; $(c.lista + '-anulados-box').classList.add('oculto'); $(c.dia).textContent = 'Cargando ' + c.titulo.toLowerCase() + ' del ' + fechaLarga(fc.fecha) + '…';
     api('cajaDia', { fecha: fc.fecha }).then(function (d) {
       if (seq === c.seq) pintarListaSalidas(k, d, fc.fecha);
     }).catch(function (e) {
@@ -899,8 +934,11 @@
   }
 
   // ----- Cuadre por fecha -----
+  var cuadreSeq = 0;
   function cargarCuadre(fecha) {
-    return api('cajaDia', { fecha: fecha }).then(function (d) { G.cuadre = d; pintarCuadre(); }).catch(function (e) {
+    var seq = ++cuadreSeq;
+    return api('cajaDia', { fecha: fecha }).then(function (d) { if (seq !== cuadreSeq) return; G.cuadre = d; pintarCuadre(); }).catch(function (e) {
+      if (seq !== cuadreSeq) return;
       if (/desconocida/.test(e.message || '')) { G.cuadre = null; return; }
       fallo(e);
     });
@@ -920,7 +958,11 @@
     $('#cq-origen').textContent = 'Patio: ' + c.serviciosPatio + ' servicio(s) · ' + pesos(c.ingresosPatio) + '  |  Caja directa: ' + c.serviciosCaja + ' registro(s) · ' + pesos(c.ingresosCaja) + (c.anulados ? '  |  Anulados: ' + c.anulados : '');
     $('#cq-caja').innerHTML = d.registrosCaja.length ? d.registrosCaja.map(function (s) { return liRegistro(s, true); }).join('') : '<li><span>Sin registros de caja este día</span></li>';
     $('#cq-patio').innerHTML = d.patio.length ? d.patio.map(function (s) { return liRegistro(s, false); }).join('') : '<li><span>Sin servicios del Patio este día</span></li>';
-    $('#cq-anulados-box').classList.toggle('oculto', !d.anulados.length);
+    $('#cq-gastos').innerHTML = htmlSalidas('#cq-gastos', 'gastos', d, false, d.fecha) || '<li><span>Sin gastos este día</span></li>';
+    $('#cq-turnos').innerHTML = htmlSalidas('#cq-turnos', 'turnos', d, false, d.fecha) || '<li><span>Sin pagos a operarios este día</span></li>';
+    var anuladas = htmlSalidas('#cq-salidas-anuladas', 'gastos', d, true, d.fecha) + htmlSalidas('#cq-salidas-anuladas', 'turnos', d, true, d.fecha);
+    $('#cq-salidas-anuladas').innerHTML = anuladas;
+    $('#cq-anulados-box').classList.toggle('oculto', !d.anulados.length && !anuladas);
     $('#cq-anulados').innerHTML = d.anulados.map(function (s) { return liRegistro(s, false); }).join('');
   }
   $('#cq-caja') && ($('#cq-caja').onclick = function (e) {

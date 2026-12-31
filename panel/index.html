@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Bross Panel">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="panel.css?v=202612311130">
+<link rel="stylesheet" href="panel.css?v=202612311200">
 </head>
 <body>
 <section id="pin" class="pin">
@@ -96,7 +96,11 @@
         <ul class="lista-mini registros" id="cq-caja"></ul>
         <h2 style="margin-top:10px">Servicios del Patio de este día</h2>
         <ul class="lista-mini registros" id="cq-patio"></ul>
-        <div id="cq-anulados-box" class="oculto"><h2 style="margin-top:10px">Anulados (no suman)</h2><ul class="lista-mini registros" id="cq-anulados"></ul></div>
+        <h2 style="margin-top:10px">Gastos de este día</h2>
+        <ul class="lista-mini registros salidas" id="cq-gastos"></ul>
+        <h2 style="margin-top:10px">Pagos a operarios de este día</h2>
+        <ul class="lista-mini registros salidas" id="cq-turnos"></ul>
+        <div id="cq-anulados-box" class="oculto"><h2 style="margin-top:10px">Anulados (no suman)</h2><ul class="lista-mini registros" id="cq-anulados"></ul><ul class="lista-mini registros salidas" id="cq-salidas-anuladas"></ul></div>
       </div>
       <div class="tarjeta">
         <h2>Generar pago al operario</h2>
@@ -113,7 +117,8 @@
         <div class="op-total" id="op-total"></div>
         <button class="btn btn-nar btn-full" type="button" id="op-generar">Generar pago al operario</button>
         <p class="ayuda lista-dia" id="turnos-dia"></p>
-        <ul class="lista-mini" id="turnos"></ul>
+        <ul class="lista-mini salidas" id="turnos"></ul>
+        <div id="turnos-anulados-box" class="oculto"><p class="ayuda lista-dia">Anulados (no suman)</p><ul class="lista-mini salidas" id="turnos-anulados"></ul></div>
       </div>
       <div class="tarjeta">
         <h2>Registrar gasto o insumo</h2>
@@ -129,7 +134,8 @@
         <label class="lbl" for="g-nota">Nota</label><input class="campo" id="g-nota" maxlength="200" placeholder="Ej.: galón shampoo pH neutro">
         <button class="btn btn-sec btn-full" type="button" id="g-guardar">Guardar gasto</button>
         <p class="ayuda lista-dia" id="gastos-dia"></p>
-        <ul class="lista-mini" id="gastos"></ul>
+        <ul class="lista-mini salidas" id="gastos"></ul>
+        <div id="gastos-anulados-box" class="oculto"><p class="ayuda lista-dia">Anulados (no suman)</p><ul class="lista-mini salidas" id="gastos-anulados"></ul></div>
       </div>
       <div class="tarjeta">
         <h2>Últimos días</h2>
@@ -188,8 +194,8 @@
 <div class="modal oculto" id="modal" role="dialog" aria-modal="true"><div class="modal-caja"><button type="button" class="cerrar" id="modal-cerrar" aria-label="Cerrar">×</button><div id="modal-cuerpo"></div></div></div>
 <div class="toast" id="toast"></div>
 <div class="cargando oculto" id="cargando"><i></i></div>
-<script src="../config.js?v=202612311130"></script>
-<script src="leer_excel.js?v=202612311130"></script>
-<script src="panel.js?v=202612311130"></script>
+<script src="../config.js?v=202612311200"></script>
+<script src="leer_excel.js?v=202612311200"></script>
+<script src="panel.js?v=202612311200"></script>
 </body>
 </html>

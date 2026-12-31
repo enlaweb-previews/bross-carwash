@@ -216,3 +216,9 @@ input[type=date].campo.fecha-otra,input[type=date].campo.fecha-otra:focus{backgr
 .fecha-aviso{color:#FF9A70;font-size:13px;margin:6px 0}
 .lista-dia{margin-top:14px;font-weight:600}
 #g-fecha{margin-bottom:12px}
+
+/* Anulación de gastos y pagos (v7) */
+.lista-mini.salidas li{align-items:center;flex-wrap:wrap}
+.lista-mini.salidas li>span{flex:1;min-width:140px;overflow-wrap:anywhere}
+.lista-mini.salidas li small{color:var(--tx2)}
+#cq-salidas-anuladas:not(:empty){margin-top:0}
